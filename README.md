@@ -31,6 +31,7 @@ linux-sysadmin-toolbox/
 │   ├── backup-postgres.sh                    # Safe PostgreSQL/pg_dumpall dump with gzip pipeline and local retention
 │   └── rclone-dedupe.sh                      # Automated deduplication across Rclone remotes
 ├── system/
+│   ├── check-local-certs.sh                  # Local X.509 TLS/SSL certificate expiration & security auditor
 │   ├── create-swap.sh                        # Swap allocation with 0600 permissions and fstab persistence
 │   ├── docker-cleanup.sh                     # Docker hygiene with container log truncation (>50MB)
 │   ├── sysinfo.sh                            # Consolidated hardware, kernel, load average, and network audit
@@ -40,6 +41,7 @@ linux-sysadmin-toolbox/
 ├── security-hardening/
 │   ├── config.example.env                    # Secure template for API credentials and alerts
 │   ├── setup-hids.sh                         # Automated installer and baseline initializer for HIDS suite
+│   ├── docker-security-check.sh              # Docker daemon & container compliance auditor (CIS Benchmark)
 │   ├── kernel-sysctl-check.sh                # Linux kernel sysctl hardening & compliance auditor (CIS / Lynis)
 │   ├── ssh-hardening-check.sh                # OpenSSH server compliance & hardening auditor (sshd_config)
 │   ├── nginx-hardening.conf                  # Production-grade defensive security headers & directives
@@ -137,6 +139,20 @@ Instant server diagnostic report: Kernel, architecture, Uptime, Load Average, CP
 
 #### `userinfo.sh`
 Local account security audit: UID, GID, groups, home directory usage, and last login via `lastlog`.
+
+#### `check-local-certs.sh`
+Local TLS/SSL X.509 certificate expiration and security hygiene auditor:
+* Automatically scans server directories: Let's Encrypt (`/etc/letsencrypt/live`), Nginx, Apache, and `/etc/ssl/certs`.
+* Inspeciona validity dates, days until expiration countdown, signature algorithms, and subject/issuer data.
+* Flags expired certificates and issues proactive warnings for certificates expiring within custom threshold (default 30 days).
+
+```bash
+# Standard certificate audit:
+./system/check-local-certs.sh
+
+# Custom expiration warning threshold (e.g. 15 days):
+./system/check-local-certs.sh --warning-days=15
+```
 
 ---
 
@@ -241,6 +257,21 @@ Linux kernel parameter security and defensive hardening auditor (`sysctl` / `/pr
 
 # Generate ready-to-deploy hardening configuration:
 ./security-hardening/kernel-sysctl-check.sh --generate-conf /etc/sysctl.d/99-sysctl-hardening.conf
+```
+
+#### `docker-security-check.sh`
+Docker daemon and host container security compliance auditor, aligned with the **CIS Docker Benchmark**:
+* Audits Docker UNIX socket permissions (`/var/run/docker.sock`) and configuration directories (`/etc/docker`).
+* Checks `daemon.json` hardening flags: `live-restore`, `icc` (inter-container communication isolation), `no-new-privileges`, `userns-remap`, and logging drivers.
+* Inspects active running containers for security anti-patterns: `--privileged` flag usage, `--net=host` (host network sharing), and `--pid=host` (host PID namespace exposure).
+* Generates technical scoring and compliance breakdown.
+
+```bash
+# Audit local Docker daemon and host container environment:
+sudo ./security-hardening/docker-security-check.sh
+
+# Run audit without ANSI terminal colors:
+./security-hardening/docker-security-check.sh --no-color
 ```
 
 #### HIDS (Host-Based Intrusion Detection System - `security-hardening/hids/`)

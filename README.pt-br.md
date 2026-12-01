@@ -31,6 +31,7 @@ linux-sysadmin-toolbox/
 │   ├── backup-postgres.sh                    # Dump seguro de PostgreSQL/pg_dumpall com gzip e retenção local
 │   └── rclone-dedupe.sh                      # Desduplicação automatizada em remotes Rclone
 ├── system/
+│   ├── check-local-certs.sh                  # Auditoria local de expiração e segurança de certificados TLS/SSL
 │   ├── create-swap.sh                        # Alocação de Swap com permissões 0600 e persistência no fstab
 │   ├── docker-cleanup.sh                     # Manutenção e higienização do Docker com truncamento de logs
 │   ├── sysinfo.sh                            # Diagnóstico consolidado de hardware, kernel, carga e rede
@@ -40,6 +41,7 @@ linux-sysadmin-toolbox/
 ├── security-hardening/
 │   ├── config.example.env                    # Template seguro para credenciais de API e alertas
 │   ├── setup-hids.sh                         # Instalador e inicializador automatizado da suíte HIDS
+│   ├── docker-security-check.sh              # Auditor de segurança do daemon Docker e contêineres (CIS)
 │   ├── kernel-sysctl-check.sh                # Auditor de parâmetros e hardening do kernel Linux (sysctl)
 │   ├── ssh-hardening-check.sh                # Auditor de conformidade e hardening para OpenSSH (sshd_config)
 │   ├── nginx-hardening.conf                  # Snippet de cabeçalhos e diretivas defensivas para Nginx
@@ -138,6 +140,20 @@ Relatório instantâneo de diagnóstico do servidor: Kernel, arquitetura, Uptime
 
 #### `userinfo.sh`
 Audita contas locais no sistema para conformidade de privilégios (UID, GID, grupos, espaço em uso na home e último login via `lastlog`).
+
+#### `check-local-certs.sh`
+Auditor local de validade, expiração e integridade de certificados TLS/SSL X.509:
+* Escaneia diretórios do servidor: Let's Encrypt (`/etc/letsencrypt/live`), Nginx, Apache e `/etc/ssl/certs`.
+* Inspeciona datas de validade, contagem regressiva de expiração, algoritmos de assinatura e dados de sujeito/emissor.
+* Identifica certificados expirados e emite alertas para renovações iminentes (limite padrão de 30 dias configurável).
+
+```bash
+# Execução padrão do auditor:
+./system/check-local-certs.sh
+
+# Alerta customizado para certificados com menos de 15 dias:
+./system/check-local-certs.sh --warning-days=15
+```
 
 ---
 
@@ -243,6 +259,21 @@ Auditor defensivo de parâmetros do kernel Linux (`sysctl` / `/proc/sys/`), base
 
 # Gerar arquivo de hardening pronto para implantação:
 ./security-hardening/kernel-sysctl-check.sh --generate-conf /etc/sysctl.d/99-sysctl-hardening.conf
+```
+
+#### `docker-security-check.sh`
+Auditor defensivo de segurança e conformidade do daemon Docker e contêineres, alinhado ao **CIS Docker Benchmark**:
+* Audita permissões do socket UNIX do Docker (`/var/run/docker.sock`) e diretórios de configuração (`/etc/docker`).
+* Inspeciona diretivas de hardening no `daemon.json`: `live-restore`, `icc` (isolamento de comunicação inter-contêineres), `no-new-privileges`, `userns-remap` e drivers de logging.
+* Examina contêineres em execução identificando anti-padrões de segurança: flags `--privileged`, `--net=host` (compartilhamento direto da rede do host) e `--pid=host` (exposição da tabela de processos do host).
+* Emite pontuação técnica consolidada e percentual de conformidade.
+
+```bash
+# Auditoria no daemon Docker local e contêineres ativos:
+sudo ./security-hardening/docker-security-check.sh
+
+# Execução sem cores ANSI:
+./security-hardening/docker-security-check.sh --no-color
 ```
 
 #### HIDS (Host-Based Intrusion Detection System - `security-hardening/hids/`)
