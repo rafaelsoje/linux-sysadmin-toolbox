@@ -2,26 +2,69 @@
 # ==============================================================================
 # Script: check-local-certs.sh
 # Author: Rafael Soje (https://github.com/rafaelsoje)
-# Description: Local X.509 TLS/SSL certificate auditor for servers. Inspects
-#              standard certificate directories (/etc/ssl/certs, Let's Encrypt,
-#              Nginx, Apache), checks validity, expiration countdown, signature
-#              algorithm, and key length.
+# Description: Local X.509 TLS/SSL certificate auditor for Linux servers.
+#              Inspects service certificate directories (Let's Encrypt with
+#              symlink support, Nginx, Apache, HAProxy, or custom paths),
+#              validating expiration, key length, and signature algorithms.
 # ==============================================================================
 
 set -euo pipefail
 
 # ------------------------------------------------------------------------------
-# Colors and ANSI Formatting
+# Colors and Configuration
 # ------------------------------------------------------------------------------
 USE_COLOR=true
 DAYS_WARNING=30
+CUSTOM_DIRS=()
 
-for arg in "$@"; do
-    if [[ "${arg}" == "--no-color" ]]; then
-        USE_COLOR=false
-    elif [[ "${arg}" =~ ^--warning-days=([0-9]+)$ ]]; then
-        DAYS_WARNING="${BASH_REMATCH[1]}"
-    fi
+usage() {
+    cat <<EOF
+Usage: $0 [OPTIONS]
+
+Options:
+  -d, --dir <path>         Add custom directory to scan (can be used multiple times)
+  --warning-days=<N>       Days threshold for expiration warnings (default: 30)
+  --no-color               Disable ANSI color output
+  -h, --help               Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --no-color)
+            USE_COLOR=false
+            shift
+            ;;
+        --warning-days=*)
+            DAYS_WARNING="${1#*=}"
+            if [[ ! "${DAYS_WARNING}" =~ ^[0-9]+$ ]]; then
+                echo "[ERROR] --warning-days must be a positive integer." >&2
+                exit 2
+            fi
+            shift
+            ;;
+        -d|--dir)
+            if [[ -z "${2:-}" ]]; then
+                echo "[ERROR] Option $1 requires a directory path." >&2
+                exit 2
+            fi
+            CUSTOM_DIRS+=("$2")
+            shift 2
+            ;;
+        --dir=*)
+            CUSTOM_DIRS+=("${1#*=}")
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "[ERROR] Unknown argument: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
 done
 
 if [[ ! -t 1 ]]; then
@@ -51,18 +94,25 @@ fi
 # ------------------------------------------------------------------------------
 # Target Directories for Certificate Inspection
 # ------------------------------------------------------------------------------
-CERT_DIRS=(
-    "/etc/letsencrypt/live"
-    "/etc/ssl/certs"
-    "/etc/nginx/ssl"
-    "/etc/nginx/certs"
-    "/etc/apache2/ssl"
-)
+if [[ ${#CUSTOM_DIRS[@]} -gt 0 ]]; then
+    CERT_DIRS=("${CUSTOM_DIRS[@]}")
+else
+    CERT_DIRS=(
+        "/etc/letsencrypt/live"
+        "/etc/nginx/ssl"
+        "/etc/nginx/certs"
+        "/etc/apache2/ssl"
+        "/etc/haproxy/certs"
+    )
+fi
 
 TOTAL_CERTS=0
 VALID_CERTS=0
 EXPIRING_SOON=0
 EXPIRED_CERTS=0
+WEAK_CRYPTO=0
+
+declare -A SEEN_REALPATHS
 
 echo -e "${C_BOLD}${C_CYAN}======================================================================${C_RESET}"
 echo -e "${C_BOLD}${C_WHITE}LOCAL TLS/SSL CERTIFICATES EXPIRATION & SECURITY AUDITOR${C_RESET}"
@@ -76,20 +126,39 @@ fi
 
 check_certificate_file() {
     local cert_path="$1"
-    
-    # Check if file contains a valid certificate block
+    local base_name
+    base_name=$(basename "${cert_path}")
+
+    # In Let's Encrypt live directories, avoid duplicating cert.pem/chain.pem/privkey.pem
+    if [[ "${cert_path}" == *"/letsencrypt/live/"* ]] && [[ "${base_name}" != "fullchain.pem" ]]; then
+        return 0
+    fi
+
+    # Skip private keys or broken symlinks
+    if [[ ! -r "${cert_path}" ]]; then
+        return 0
+    fi
+
+    # Deduplicate by resolved real path
+    local real_path
+    real_path=$(realpath "${cert_path}" 2>/dev/null || echo "${cert_path}")
+    if [[ -n "${SEEN_REALPATHS[${real_path}]:-}" ]]; then
+        return 0
+    fi
+    SEEN_REALPATHS["${real_path}"]=1
+
+    # Check if file contains a valid PEM certificate block
     if ! grep -q "BEGIN CERTIFICATE" "${cert_path}" 2>/dev/null; then
         return 0
     fi
 
-    ((TOTAL_CERTS++)) || true
-
-    # Extract dates using OpenSSL
     local end_date
     end_date=$(openssl x509 -enddate -noout -in "${cert_path}" 2>/dev/null | cut -d= -f2 || echo "")
     if [[ -z "${end_date}" ]]; then
         return 0
     fi
+
+    ((TOTAL_CERTS++)) || true
 
     local end_epoch
     end_epoch=$(date -d "${end_date}" +%s 2>/dev/null || echo 0)
@@ -99,17 +168,46 @@ check_certificate_file() {
     local days_left=$(( seconds_left / 86400 ))
 
     local subject
-    subject=$(openssl x509 -subject -noout -in "${cert_path}" 2>/dev/null | sed 's/subject= //' || echo "Unknown")
+    subject=$(openssl x509 -subject -noout -in "${cert_path}" 2>/dev/null | sed 's/^subject=[ ]*//' || echo "Unknown")
     local issuer
-    issuer=$(openssl x509 -issuer -noout -in "${cert_path}" 2>/dev/null | sed 's/issuer= //' || echo "Unknown")
+    issuer=$(openssl x509 -issuer -noout -in "${cert_path}" 2>/dev/null | sed 's/^issuer=[ ]*//' || echo "Unknown")
+
+    local cert_text
+    cert_text=$(openssl x509 -text -noout -in "${cert_path}" 2>/dev/null || echo "")
     local sig_alg
-    sig_alg=$(openssl x509 -text -noout -in "${cert_path}" 2>/dev/null | grep -m1 "Signature Algorithm" | awk -F': ' '{print $2}' || echo "Unknown")
+    sig_alg=$(echo "${cert_text}" | awk -F': ' '/Signature Algorithm:/ {print $2; exit}')
+    sig_alg="${sig_alg:-Unknown}"
+    local pubkey_info
+    pubkey_info=$(echo "${cert_text}" | awk -F': ' '/Public-Key:/ {print $2; exit}')
+    pubkey_info="${pubkey_info:-Unknown}"
 
     echo -e "${C_BOLD}Certificate:${C_RESET} ${cert_path}"
     echo -e "  - Subject : ${subject}"
     echo -e "  - Issuer  : ${issuer}"
     echo -e "  - Sig Alg : ${sig_alg}"
+    echo -e "  - Key Size: ${pubkey_info}"
     echo -e "  - Expires : ${end_date}"
+
+    # Check weak signature algorithm (MD5 / SHA-1)
+    local crypto_warn=false
+    if echo "${sig_alg}" | grep -iqE "md5|sha1"; then
+        echo -e "  - Crypto  : ${C_RED}[WEAK] Deprecated signature algorithm detected (${sig_alg}).${C_RESET}"
+        crypto_warn=true
+    fi
+
+    # Check weak RSA key length (< 2048 bits)
+    if echo "${cert_text}" | grep -iq "Public Key Algorithm: rsaEncryption"; then
+        local key_bits
+        key_bits=$(echo "${pubkey_info}" | grep -oE '[0-9]+' | head -n1 || echo 0)
+        if [[ -n "${key_bits}" ]] && (( key_bits > 0 && key_bits < 2048 )); then
+            echo -e "  - Crypto  : ${C_RED}[WEAK] RSA key length (${key_bits} bit) is below 2048-bit minimum.${C_RESET}"
+            crypto_warn=true
+        fi
+    fi
+
+    if [[ "${crypto_warn}" == "true" ]]; then
+        ((WEAK_CRYPTO++)) || true
+    fi
 
     if (( seconds_left <= 0 )); then
         echo -e "  - Status  : ${C_RED}[EXPIRED] Certificate expired ${days_left#-} day(s) ago!${C_RESET}\n"
@@ -123,13 +221,13 @@ check_certificate_file() {
     fi
 }
 
-# Scan directories
+# Scan directories (follow symlinks safely for Let's Encrypt live directories)
 for dir in "${CERT_DIRS[@]}"; do
     if [[ -d "${dir}" ]]; then
         echo -e "${C_BLUE}[*] Scanning directory:${C_RESET} ${dir}"
         while IFS= read -r -d '' cert_file; do
             check_certificate_file "${cert_file}"
-        done < <(find "${dir}" -maxdepth 3 -type f \( -name "*.crt" -o -name "*.pem" -o -name "fullchain.pem" -o -name "cert.pem" \) -print0 2>/dev/null)
+        done < <(find -L "${dir}" -maxdepth 3 -type f \( -name "*.crt" -o -name "*.pem" -o -name "fullchain.pem" -o -name "cert.pem" \) -print0 2>/dev/null)
     fi
 done
 
@@ -140,4 +238,9 @@ echo -e "Total Certificates Audited : ${TOTAL_CERTS}"
 echo -e "Valid & Healthy            : ${C_GREEN}${VALID_CERTS}${C_RESET}"
 echo -e "Expiring Soon (<= ${DAYS_WARNING}d)    : ${C_YELLOW}${EXPIRING_SOON}${C_RESET}"
 echo -e "Expired Certificates       : ${C_RED}${EXPIRED_CERTS}${C_RESET}"
+echo -e "Weak Crypto Findings       : ${C_RED}${WEAK_CRYPTO}${C_RESET}"
 echo
+
+if (( EXPIRED_CERTS > 0 || WEAK_CRYPTO > 0 )); then
+    exit 1
+fi

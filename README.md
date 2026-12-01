@@ -3,7 +3,7 @@
 [ English ] • [ [Versão em Português](README.pt-br.md) ]
 
 [![CI](https://github.com/rafaelsoje/linux-sysadmin-toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaelsoje/linux-sysadmin-toolbox/actions)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-blue.svg)](https://github.com/rafaelsoje/linux-sysadmin-toolbox/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.1.0-blue.svg)](https://github.com/rafaelsoje/linux-sysadmin-toolbox/releases/latest)
 [![Bash](https://img.shields.io/badge/Language-Bash%20%2F%20POSIX-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Python](https://img.shields.io/badge/Language-Python%203-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Linux](https://img.shields.io/badge/Platform-Linux%20%2F%20POSIX-FCC624?logo=linux&logoColor=black)](https://kernel.org/)
@@ -62,6 +62,7 @@ linux-sysadmin-toolbox/
 │   ├── abuseipdb-sync.timer                  # Daily reputation sync timer (04:00)
 │   └── rclone-mount.service                  # Systemd unit for remote cloud storage mount with VFS cache
 ├── LICENSE                                   # MIT License
+├── SECURITY.md                               # Responsible vulnerability disclosure policy
 ├── README.md                                 # Technical documentation in English
 └── README.pt-br.md                           # Documentação técnica em português
 ```
@@ -142,16 +143,16 @@ Local account security audit: UID, GID, groups, home directory usage, and last l
 
 #### `check-local-certs.sh`
 Local TLS/SSL X.509 certificate expiration and security hygiene auditor:
-* Automatically scans server directories: Let's Encrypt (`/etc/letsencrypt/live`), Nginx, Apache, and `/etc/ssl/certs`.
-* Inspeciona validity dates, days until expiration countdown, signature algorithms, and subject/issuer data.
-* Flags expired certificates and issues proactive warnings for certificates expiring within custom threshold (default 30 days).
+* Automatically scans service certificate directories with symlink support: Let's Encrypt (`/etc/letsencrypt/live`), Nginx, Apache, HAProxy, or custom paths via `--dir`.
+* Inspects validity dates, days until expiration countdown, public key length (flags RSA < 2048-bit), signature algorithms (flags MD5/SHA-1), and subject/issuer data.
+* Flags expired certificates and weak cryptography with non-zero exit status for cron/CI monitoring integration.
 
 ```bash
 # Standard certificate audit:
-./system/check-local-certs.sh
+sudo ./system/check-local-certs.sh
 
-# Custom expiration warning threshold (e.g. 15 days):
-./system/check-local-certs.sh --warning-days=15
+# Custom directory and expiration warning threshold (e.g. 15 days):
+./system/check-local-certs.sh --dir /etc/nginx/ssl --warning-days=15
 ```
 
 ---

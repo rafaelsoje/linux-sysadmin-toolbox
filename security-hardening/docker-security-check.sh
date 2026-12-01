@@ -191,6 +191,17 @@ if [[ -f "${DAEMON_JSON}" ]]; then
     else
         log_info "Default json-file logging driver in use. Consider setting 'max-size' and 'max-file'."
     fi
+else
+    log_info "Skipping daemon.json policy checks because '${DAEMON_JSON}' does not exist."
+fi
+
+# Verify unencrypted Docker TCP port 2375 is not exposed (CIS Docker 2.6)
+if command -v ss >/dev/null 2>&1; then
+    if ss -tln 2>/dev/null | grep -qE '(:2375\s)'; then
+        log_fail "Unencrypted Docker TCP socket detected on port 2375 (critical exposure - enable TLS on port 2376)."
+    else
+        log_pass "No unencrypted Docker TCP API exposed on port 2375."
+    fi
 fi
 
 # ------------------------------------------------------------------------------
