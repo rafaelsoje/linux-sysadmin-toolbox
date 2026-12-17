@@ -44,6 +44,7 @@ linux-sysadmin-toolbox/
 │   ├── docker-security-check.sh              # Docker daemon & container compliance auditor (CIS Benchmark)
 │   ├── kernel-sysctl-check.sh                # Linux kernel sysctl hardening & compliance auditor (CIS / Lynis)
 │   ├── ssh-hardening-check.sh                # OpenSSH server compliance & hardening auditor (sshd_config)
+│   ├── systemd-hardening-check.sh            # Systemd service exposure & sandboxing auditor (systemd-analyze security)
 │   ├── nginx-hardening.conf                  # Production-grade defensive security headers & directives
 │   ├── cloudflare-waf-rules.json             # Custom edge security rules exported from Cloudflare WAF
 │   ├── update-abuseipdb-cloudflare.py        # Daily sync: AbuseIPDB reputation -> Cloudflare WAF Lists
@@ -239,6 +240,13 @@ Compliance and hardening auditor for **OpenSSH Server** (`sshd_config`), based o
 
 # Audit custom configuration file or backup:
 ./security-hardening/ssh-hardening-check.sh -c /etc/ssh/sshd_config
+```
+
+#### `systemd-hardening-check.sh`
+Audits active systemd units using `systemd-analyze security`, flags services above a configurable exposure threshold, and highlights missing sandboxing directives:
+```bash
+./security-hardening/systemd-hardening-check.sh --threshold 6.0
+./security-hardening/systemd-hardening-check.sh --service ssh.service
 ```
 
 #### `kernel-sysctl-check.sh`
