@@ -39,6 +39,7 @@ linux-sysadmin-toolbox/
 │   ├── sysinfo.sh                            # Consolidated hardware, kernel, load average, and network audit
 │   └── userinfo.sh                           # Local account audit, home directories, UID/GID, and lastlog
 ├── network/
+│   ├── update-cloudflare-realip.py           # Sync Cloudflare IPv4/IPv6 ranges in Nginx & UFW
 │   └── tor-proxy-manager.sh                  # CLI manager for local SOCKS5 proxy (Tor network)
 ├── security-hardening/
 │   ├── config.example.env                    # Secure template for API credentials and alerts
