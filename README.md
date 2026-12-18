@@ -48,6 +48,8 @@ linux-sysadmin-toolbox/
 │   ├── ssh-hardening-check.sh                # OpenSSH server compliance & hardening auditor (sshd_config)
 │   ├── systemd-hardening-check.sh            # Systemd service exposure & sandboxing auditor (systemd-analyze security)
 │   ├── waf-audit-logs.py                     # Nginx 403/404/444 suspicious route auditor
+│   ├── check-modsecurity.py                  # Local Nginx/ModSecurity WAF probe & healthcheck
+│   ├── update-owasp-crs.py                   # Signed OWASP CRS 4.25 LTS updater with rollback
 │   ├── nginx-hardening.conf                  # Production-grade defensive security headers & directives
 │   ├── cloudflare-waf-rules.json             # Custom edge security rules exported from Cloudflare WAF
 │   ├── update-abuseipdb-cloudflare.py        # Daily sync: AbuseIPDB reputation -> Cloudflare WAF Lists
