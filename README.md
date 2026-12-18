@@ -32,6 +32,7 @@ linux-sysadmin-toolbox/
 │   ├── backup-postgres.sh                    # Safe PostgreSQL/pg_dumpall dump with gzip pipeline and local retention
 │   └── rclone-dedupe.sh                      # Automated deduplication across Rclone remotes
 ├── system/
+│   ├── prune-releases.py                     # Deployment release pruner (keeps active + N recent)
 │   ├── cross-healthcheck.sh                  # HTTP & systemd service healthcheck with stateful alerting
 │   ├── check-local-certs.sh                  # Local X.509 TLS/SSL certificate expiration & security auditor
 │   ├── create-swap.sh                        # Swap allocation with 0600 permissions and fstab persistence
