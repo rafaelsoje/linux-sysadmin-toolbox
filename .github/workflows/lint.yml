@@ -1,0 +1,26 @@
+name: Lint Scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Bash script syntax
+        run: |
+          find . -type f -name "*.sh" -not -path "./.git/*" -print0 | xargs -0 -n1 bash -n
+
+      - name: Check Python script syntax
+        run: |
+          find . -type f -name "*.py" -not -path "./.git/*" -print0 | xargs -0 -n1 python3 -m py_compile
