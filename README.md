@@ -26,11 +26,13 @@ Developed by **[Rafael Soje](https://rafaelsoje.com)** — Linux Systems Enginee
 ```text
 linux-sysadmin-toolbox/
 ├── backup/
+│   ├── backup-verify.sh                      # Encrypted backup age & SHA-256 integrity verifier
 │   ├── backup-hetzner-gfs.sh                 # GFS backup routine with SHA-256 integrity check and Rclone sync
 │   ├── backup-mysql.sh                       # Safe MySQL/MariaDB dump with gzip pipeline and local retention
 │   ├── backup-postgres.sh                    # Safe PostgreSQL/pg_dumpall dump with gzip pipeline and local retention
 │   └── rclone-dedupe.sh                      # Automated deduplication across Rclone remotes
 ├── system/
+│   ├── cross-healthcheck.sh                  # HTTP & systemd service healthcheck with stateful alerting
 │   ├── check-local-certs.sh                  # Local X.509 TLS/SSL certificate expiration & security auditor
 │   ├── create-swap.sh                        # Swap allocation with 0600 permissions and fstab persistence
 │   ├── docker-cleanup.sh                     # Docker hygiene with container log truncation (>50MB)
@@ -45,6 +47,7 @@ linux-sysadmin-toolbox/
 │   ├── kernel-sysctl-check.sh                # Linux kernel sysctl hardening & compliance auditor (CIS / Lynis)
 │   ├── ssh-hardening-check.sh                # OpenSSH server compliance & hardening auditor (sshd_config)
 │   ├── systemd-hardening-check.sh            # Systemd service exposure & sandboxing auditor (systemd-analyze security)
+│   ├── waf-audit-logs.py                     # Nginx 403/404/444 suspicious route auditor
 │   ├── nginx-hardening.conf                  # Production-grade defensive security headers & directives
 │   ├── cloudflare-waf-rules.json             # Custom edge security rules exported from Cloudflare WAF
 │   ├── update-abuseipdb-cloudflare.py        # Daily sync: AbuseIPDB reputation -> Cloudflare WAF Lists
