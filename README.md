@@ -52,6 +52,7 @@ linux-sysadmin-toolbox/
 │   ├── waf-audit-logs.py                     # Nginx 403/404/444 suspicious route auditor
 │   ├── check-modsecurity.py                  # Local Nginx/ModSecurity WAF probe & healthcheck
 │   ├── update-owasp-crs.py                   # Signed OWASP CRS 4.25 LTS updater with rollback
+│   ├── cert-expiry-check.sh                  # TLS certificate expiry checker for remote/PEM targets
 │   ├── nginx-hardening.conf                  # Production-grade defensive security headers & directives
 │   ├── cloudflare-waf-rules.json             # Custom edge security rules exported from Cloudflare WAF
 │   ├── update-abuseipdb-cloudflare.py        # Daily sync: AbuseIPDB reputation -> Cloudflare WAF Lists
