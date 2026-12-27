@@ -26,17 +26,21 @@ Desenvolvido por **[Rafael Soje](https://rafaelsoje.com)** — Administrador de 
 ```text
 linux-sysadmin-toolbox/
 ├── backup/
+│   ├── backup-verify.sh                      # Verificador de idade e integridade SHA-256 de backups criptografados
 │   ├── backup-hetzner-gfs.sh                 # Rotina de backup GFS com hash SHA-256 e sincronização Rclone
 │   ├── backup-mysql.sh                       # Dump seguro de MySQL/MariaDB com gzip e retenção local
 │   ├── backup-postgres.sh                    # Dump seguro de PostgreSQL/pg_dumpall com gzip e retenção local
 │   └── rclone-dedupe.sh                      # Desduplicação automatizada em remotes Rclone
 ├── system/
+│   ├── prune-releases.py                     # Limpeza de releases antigas mantendo a ativa + N recentes
+│   ├── cross-healthcheck.sh                  # Healthcheck HTTP e systemd com alerta baseado em estado
 │   ├── check-local-certs.sh                  # Auditoria local de expiração e segurança de certificados TLS/SSL
 │   ├── create-swap.sh                        # Alocação de Swap com permissões 0600 e persistência no fstab
 │   ├── docker-cleanup.sh                     # Manutenção e higienização do Docker com truncamento de logs
 │   ├── sysinfo.sh                            # Diagnóstico consolidado de hardware, kernel, carga e rede
 │   └── userinfo.sh                           # Auditoria de contas locais, diretório home, UID/GID e lastlog
 ├── network/
+│   ├── update-cloudflare-realip.py           # Sincronização de faixas IPv4/IPv6 da Cloudflare no Nginx e UFW
 │   └── tor-proxy-manager.sh                  # Gerenciador CLI de proxy SOCKS5 (Tor local)
 ├── security-hardening/
 │   ├── config.example.env                    # Template seguro para credenciais de API e alertas
@@ -44,6 +48,12 @@ linux-sysadmin-toolbox/
 │   ├── docker-security-check.sh              # Auditor de segurança do daemon Docker e contêineres (CIS)
 │   ├── kernel-sysctl-check.sh                # Auditor de parâmetros e hardening do kernel Linux (sysctl)
 │   ├── ssh-hardening-check.sh                # Auditor de conformidade e hardening para OpenSSH (sshd_config)
+│   ├── systemd-hardening-check.sh            # Auditor de exposição e sandboxing systemd (systemd-analyze security)
+│   ├── waf-audit-logs.py                     # Auditor de rotas suspeitas 403/404/444 no Nginx
+│   ├── check-modsecurity.py                  # Healthcheck e sondas WAF locais Nginx/ModSecurity
+│   ├── update-owasp-crs.py                   # Atualizador assinado do OWASP CRS 4.25 LTS com rollback
+│   ├── cert-expiry-check.sh                  # Verificador de expiração de certificados TLS (remoto/PEM)
+│   ├── port-firewall-audit.sh                # Auditor de portas abertas e postura de firewall
 │   ├── nginx-hardening.conf                  # Snippet de cabeçalhos e diretivas defensivas para Nginx
 │   ├── cloudflare-waf-rules.json             # Regras customizadas exportadas do Cloudflare WAF
 │   ├── update-abuseipdb-cloudflare.py        # Sincronizador diário de reputação AbuseIPDB -> Cloudflare WAF Lists
