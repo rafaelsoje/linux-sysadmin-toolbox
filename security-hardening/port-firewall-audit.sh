@@ -35,7 +35,7 @@ fi
 if $JSON_OUTPUT; then
     printf '{"firewall": "%s", "listening_sockets": [' "$FW_STATUS"
     first=true
-    while read -r proto state recvq sendq local_addr peer_addr _; do
+    while read -r proto state _ _ local_addr _; do
         [[ -z "${proto:-}" ]] && continue
         $first || printf ','
         first=false
@@ -50,7 +50,7 @@ echo " Listening Ports & Firewall Audit (Firewall: ${FW_STATUS})"
 echo "======================================================================"
 printf "%-8s %-12s %-30s\n" "PROTO" "STATE" "LOCAL_ADDRESS"
 printf "%-8s %-12s %-30s\n" "--------" "------------" "------------------------------"
-while read -r proto state recvq sendq local_addr peer_addr _; do
+while read -r proto state _ _ local_addr _; do
     [[ -z "${proto:-}" ]] && continue
     printf "%-8s %-12s %-30s\n" "$proto" "$state" "$local_addr"
 done <<< "$SOCKETS"
